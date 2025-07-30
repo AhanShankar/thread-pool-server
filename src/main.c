@@ -17,6 +17,13 @@ char *reverse_message(char *message)
     reversed_message[length] = '\0';
     return reversed_message;
 }
+void print_bytes(char *message, int length)
+{
+    for (int i = 0; i < length; i++)
+    {
+        printf("%d ", message[i]);
+    }
+}
 int main()
 {
     int server_socket = socket(AF_INET, SOCK_STREAM, 0);
@@ -46,7 +53,6 @@ int main()
         int bytes_received = 0;
         while ((bytes_received = recv(client_socket, buffer, MAX_MESSAGE_LENGTH, 0)) > 0)
         {
-            printf("Client says: %s\n", buffer);
             char *reversed_message = reverse_message(buffer);
             send(client_socket, reversed_message, MAX_MESSAGE_LENGTH, 0);
             memset(buffer, 0, MAX_MESSAGE_LENGTH);
