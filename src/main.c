@@ -7,13 +7,62 @@
 #include <pthread.h>
 #include <errno.h>
 #include <unistd.h>
+#include <getopt.h>
 #include "queue.h"
 #include "logger.h"
 
 const size_t MAX_MESSAGE_LENGTH = 10;
 const int OS_CONNECTION_QUEUE_LIMIT = 1;
 const int PORT = 8080;
-const int THREAD_POOL_SIZE = 2;
+const int DEFAULT_THREAD_POOL_SIZE = 4;
+
+int g_thread_pool_size = DEFAULT_THREAD_POOL_SIZE;
+
+void print_usage(const char *program_name)
+{
+    printf("Usage: %s [OPTIONS]\n", program_name);
+    printf("Options:\n");
+    printf("  -t, --threads SIZE    Number of worker threads (default: %d)\n", DEFAULT_THREAD_POOL_SIZE);
+    printf("  -h, --help           Show this help message\n");
+    printf("\nExample:\n");
+    printf("  %s -t 8\n", program_name);
+}
+
+void parse_arguments(int argc, char *argv[])
+{
+    int c;
+    struct option long_options[] = {
+        {"threads", required_argument, 0, 't'},
+        {"help", no_argument, 0, 'h'},
+        {0, 0, 0, 0}
+    };
+
+    while ((c = getopt_long(argc, argv, "t:h", long_options, NULL)) != -1)
+    {
+        switch (c)
+        {
+        case 't':
+            g_thread_pool_size = atoi(optarg);
+            if (g_thread_pool_size <= 0)
+            {
+                fprintf(stderr, "Error: Thread pool size must be greater than 0\n");
+                exit(1);
+            }
+            break;
+        case 'h':
+            print_usage(argv[0]);
+            exit(0);
+            break;
+        case '?':
+            print_usage(argv[0]);
+            exit(1);
+            break;
+        default:
+            abort();
+        }
+    }
+}
+
 char *reverse_message(char *message)
 {
     int length = strlen(message);
@@ -103,20 +152,19 @@ void init_thread_pool(size_t count)
 
     LOG_INFO_MSG("THREAD_POOL", "Thread pool initialization complete");
 }
-int main()
+int main(int argc, char *argv[])
 {
-    // Initialize logger with immediate writes for real-time monitoring
+    parse_arguments(argc, argv);
     logger_init("server.log");
     logger_set_level(LOG_DEBUG);
-
+    
     LOG_INFO_MSG("MAIN", "=== Server Starting ===");
-    LOG_INFO_MSG("SERVER", "Server starting on port %d with thread pool size %d", PORT, THREAD_POOL_SIZE);
-
-    // Initialize queue
+    LOG_INFO_MSG("SERVER", "Server starting on port %d with thread pool size %d", PORT, g_thread_pool_size);
+    
     init_queue();
     LOG_INFO_MSG("MAIN", "Queue initialized");
-
-    init_thread_pool(THREAD_POOL_SIZE);
+    
+    init_thread_pool(g_thread_pool_size);
 
     int server_socket = socket(AF_INET, SOCK_STREAM, 0);
     if (server_socket == -1)
