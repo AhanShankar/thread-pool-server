@@ -4,7 +4,8 @@
 #include <stdio.h>
 #include <pthread.h>
 
-typedef enum {
+typedef enum
+{
     LOG_DEBUG = 0,
     LOG_INFO = 1,
     LOG_WARN = 2,
@@ -32,4 +33,4 @@ void logger_log(log_level_t level, const char *component, const char *format, ..
 // Cleanup function
 void logger_cleanup();
 
-#endif 
+#endif

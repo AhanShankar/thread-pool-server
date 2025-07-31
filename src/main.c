@@ -38,26 +38,28 @@ void handle_request(int client_socket)
     int bytes_received = 0;
     int total_bytes_received = 0;
     int total_bytes_sent = 0;
-    
+
     LOG_DEBUG_MSG("REQUEST", "Starting to handle request for socket %d", client_socket);
-    
+
     while ((bytes_received = recv(client_socket, buffer, MAX_MESSAGE_LENGTH, 0)) > 0)
     {
         total_bytes_received += bytes_received;
         char *reversed_message = reverse_message(buffer);
         int bytes_sent = send(client_socket, reversed_message, MAX_MESSAGE_LENGTH, 0);
-        if (bytes_sent > 0) {
+        if (bytes_sent > 0)
+        {
             total_bytes_sent += bytes_sent;
         }
         memset(buffer, 0, MAX_MESSAGE_LENGTH);
         free(reversed_message);
     }
-    
-    if (bytes_received < 0) {
+
+    if (bytes_received < 0)
+    {
         LOG_ERROR_MSG("REQUEST", "Error receiving data: %s", strerror(errno));
     }
-    
-    LOG_DEBUG_MSG("REQUEST", "Request processed: socket=%d, bytes_in=%d, bytes_out=%d", 
+
+    LOG_DEBUG_MSG("REQUEST", "Request processed: socket=%d, bytes_in=%d, bytes_out=%d",
                   client_socket, total_bytes_received, total_bytes_sent);
     LOG_INFO_MSG("CONNECTION", "Client disconnected: socket=%d", client_socket);
     close(client_socket);
@@ -68,7 +70,7 @@ void *worker_function(void *args)
 {
     pthread_t thread_id = pthread_self();
     LOG_DEBUG_MSG("WORKER", "Worker started: thread_id=%lu", (unsigned long)thread_id);
-    
+
     while (1)
     {
         LOG_DEBUG_MSG("WORKER", "Worker thread %lu waiting for work", (unsigned long)thread_id);
@@ -82,20 +84,23 @@ void *worker_function(void *args)
 void init_thread_pool(size_t count)
 {
     LOG_INFO_MSG("THREAD_POOL", "Initializing thread pool with %zu threads", count);
-    
+
     for (int i = 0; i < count; i++)
     {
         pthread_t thread_id;
         int result = pthread_create(&thread_id, NULL, worker_function, NULL);
-        if (result != 0) {
+        if (result != 0)
+        {
             LOG_ERROR_MSG("THREAD_POOL", "Thread creation failed: %s", strerror(result));
             fprintf(stderr, "Thread creation failed: %s\n", strerror(result));
-        } else {
+        }
+        else
+        {
             LOG_DEBUG_MSG("THREAD_POOL", "Created worker thread %d with ID %lu", i, (unsigned long)thread_id);
         }
         pthread_detach(thread_id);
     }
-    
+
     LOG_INFO_MSG("THREAD_POOL", "Thread pool initialization complete");
 }
 int main()
@@ -103,16 +108,16 @@ int main()
     // Initialize logger with immediate writes for real-time monitoring
     logger_init("server.log");
     logger_set_level(LOG_DEBUG);
-    
+
     LOG_INFO_MSG("MAIN", "=== Server Starting ===");
     LOG_INFO_MSG("SERVER", "Server starting on port %d with thread pool size %d", PORT, THREAD_POOL_SIZE);
-    
+
     // Initialize queue
     init_queue();
     LOG_INFO_MSG("MAIN", "Queue initialized");
-    
+
     init_thread_pool(THREAD_POOL_SIZE);
-    
+
     int server_socket = socket(AF_INET, SOCK_STREAM, 0);
     if (server_socket == -1)
     {
@@ -134,28 +139,30 @@ int main()
         return 1;
     }
     LOG_INFO_MSG("MAIN", "Socket bound to port %d", PORT);
-    
-    if (listen(server_socket, OS_CONNECTION_QUEUE_LIMIT) == -1) {
+
+    if (listen(server_socket, OS_CONNECTION_QUEUE_LIMIT) == -1)
+    {
         LOG_ERROR_MSG("MAIN", "Failed to listen on socket: %s", strerror(errno));
         perror("listen");
         return 1;
     }
     LOG_INFO_MSG("MAIN", "Server listening for connections (backlog: %d)", OS_CONNECTION_QUEUE_LIMIT);
-    
+
     struct sockaddr_in client_addr;
     socklen_t client_len = sizeof(client_addr);
-    
+
     while (1)
     {
         int client_socket = accept(server_socket, (struct sockaddr *)&client_addr, &client_len);
-        if (client_socket == -1) {
+        if (client_socket == -1)
+        {
             LOG_ERROR_MSG("MAIN", "Failed to accept connection: %s", strerror(errno));
             continue;
         }
-        
+
         LOG_INFO_MSG("CONNECTION", "Client connected: socket=%d", client_socket);
         enqueue(client_socket);
     }
-    
+
     logger_cleanup();
 }
