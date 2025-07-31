@@ -10,11 +10,7 @@
 #include <getopt.h>
 #include "queue.h"
 #include "logger.h"
-
-const int PORT = 8080;
-const size_t MAX_MESSAGE_LENGTH = 10;
-const size_t DEFAULT_THREAD_POOL_SIZE = 4;
-const size_t DEFAULT_QUEUE_SIZE = 10;
+#include "constants.h"
 
 size_t g_thread_pool_size = DEFAULT_THREAD_POOL_SIZE;
 size_t g_queue_size = DEFAULT_QUEUE_SIZE;
