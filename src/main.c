@@ -84,13 +84,6 @@ char *reverse_message(char *message)
     reversed_message[length] = '\0';
     return reversed_message;
 }
-void print_bytes(char *message, int length)
-{
-    for (int i = 0; i < length; i++)
-    {
-        printf("%d ", message[i]);
-    }
-}
 void handle_request(int client_socket)
 {
     char *buffer = malloc(MAX_MESSAGE_LENGTH);
