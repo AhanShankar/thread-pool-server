@@ -1,9 +1,9 @@
 #include "queue.h"
 #include "logger.h"
+#include <stdlib.h>
 
-#define MAX_QUEUE_SIZE 100
-
-static int queue[MAX_QUEUE_SIZE];
+static int *queue = NULL;
+static size_t max_queue_size = 0;
 static int front = 0;
 static int rear = 0;
 static int count = 0;
@@ -11,19 +11,34 @@ static int count = 0;
 pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t not_empty = PTHREAD_COND_INITIALIZER;
 
-void init_queue()
+void init_queue(size_t max_size)
 {
     pthread_mutex_lock(&mutex);
+    
+    if (queue != NULL)
+    {
+        free(queue);
+    }
+    
+    max_queue_size = max_size;
+    queue = malloc(max_queue_size * sizeof(int));
+    if (queue == NULL)
+    {
+        pthread_mutex_unlock(&mutex);
+        LOG_ERROR_MSG("QUEUE", "Failed to allocate memory for queue of size %zu", max_size);
+        exit(1);
+    }
+    
     front = rear = count = 0;
     pthread_mutex_unlock(&mutex);
-    LOG_INFO_MSG("QUEUE", "Queue initialized (max_size=%d)", MAX_QUEUE_SIZE);
+    LOG_INFO_MSG("QUEUE", "Queue initialized (max_size=%zu)", max_queue_size);
 }
 
 void enqueue(int client_fd)
 {
     pthread_mutex_lock(&mutex);
 
-    if (count >= MAX_QUEUE_SIZE)
+    if (count >= max_queue_size)
     {
         LOG_WARN_MSG("QUEUE", "Queue full! Dropping client_fd=%d (queue_size=%d)", client_fd, count);
         pthread_mutex_unlock(&mutex);
@@ -31,11 +46,11 @@ void enqueue(int client_fd)
     }
 
     queue[rear] = client_fd;
-    rear = (rear + 1) % MAX_QUEUE_SIZE;
+    rear = (rear + 1) % max_queue_size;
     count++;
-
+    
     LOG_DEBUG_MSG("QUEUE", "Enqueued client_fd=%d, new queue size=%d", client_fd, count);
-
+    
     pthread_cond_signal(&not_empty);
     pthread_mutex_unlock(&mutex);
 }
@@ -43,19 +58,19 @@ void enqueue(int client_fd)
 int dequeue()
 {
     pthread_mutex_lock(&mutex);
-
+    
     while (count == 0)
     {
         LOG_DEBUG_MSG("QUEUE", "Queue empty, worker waiting...");
         pthread_cond_wait(&not_empty, &mutex);
     }
-
+    
     int fd = queue[front];
-    front = (front + 1) % MAX_QUEUE_SIZE;
+    front = (front + 1) % max_queue_size;
     count--;
-
+    
     LOG_DEBUG_MSG("QUEUE", "Dequeued client_fd=%d, remaining queue size=%d", fd, count);
-
+    
     pthread_mutex_unlock(&mutex);
     return fd;
 }
@@ -66,8 +81,8 @@ int queue_is_empty()
     int result = (count == 0);
     int current_count = count;
     pthread_mutex_unlock(&mutex);
-
-    LOG_DEBUG_MSG("QUEUE", "Queue empty check: %s (current_size=%d)",
+    
+    LOG_DEBUG_MSG("QUEUE", "Queue empty check: %s (current_size=%d)", 
                   result ? "true" : "false", current_count);
     return result;
 }

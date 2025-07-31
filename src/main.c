@@ -11,21 +11,23 @@
 #include "queue.h"
 #include "logger.h"
 
-const size_t MAX_MESSAGE_LENGTH = 10;
-const int OS_CONNECTION_QUEUE_LIMIT = 1;
 const int PORT = 8080;
-const int DEFAULT_THREAD_POOL_SIZE = 4;
+const size_t MAX_MESSAGE_LENGTH = 10;
+const size_t DEFAULT_THREAD_POOL_SIZE = 4;
+const size_t DEFAULT_QUEUE_SIZE = 10;
 
-int g_thread_pool_size = DEFAULT_THREAD_POOL_SIZE;
+size_t g_thread_pool_size = DEFAULT_THREAD_POOL_SIZE;
+size_t g_queue_size = DEFAULT_QUEUE_SIZE;
 
 void print_usage(const char *program_name)
 {
     printf("Usage: %s [OPTIONS]\n", program_name);
     printf("Options:\n");
-    printf("  -t, --threads SIZE    Number of worker threads (default: %d)\n", DEFAULT_THREAD_POOL_SIZE);
+    printf("  -t, --threads SIZE    Number of worker threads (default: %zu)\n", DEFAULT_THREAD_POOL_SIZE);
+    printf("  -q, --queue SIZE      Internal worker queue size (default: %zu)\n", DEFAULT_QUEUE_SIZE);
     printf("  -h, --help           Show this help message\n");
     printf("\nExample:\n");
-    printf("  %s -t 8\n", program_name);
+    printf("  %s -t 8 -q 20\n", program_name);
 }
 
 void parse_arguments(int argc, char *argv[])
@@ -33,11 +35,11 @@ void parse_arguments(int argc, char *argv[])
     int c;
     struct option long_options[] = {
         {"threads", required_argument, 0, 't'},
+        {"queue", required_argument, 0, 'q'},
         {"help", no_argument, 0, 'h'},
-        {0, 0, 0, 0}
-    };
+        {0, 0, 0, 0}};
 
-    while ((c = getopt_long(argc, argv, "t:h", long_options, NULL)) != -1)
+    while ((c = getopt_long(argc, argv, "t:q:h", long_options, NULL)) != -1)
     {
         switch (c)
         {
@@ -46,6 +48,14 @@ void parse_arguments(int argc, char *argv[])
             if (g_thread_pool_size <= 0)
             {
                 fprintf(stderr, "Error: Thread pool size must be greater than 0\n");
+                exit(1);
+            }
+            break;
+        case 'q':
+            g_queue_size = atoi(optarg);
+            if (g_queue_size <= 0)
+            {
+                fprintf(stderr, "Error: Queue size must be greater than 0\n");
                 exit(1);
             }
             break;
@@ -157,12 +167,12 @@ int main(int argc, char *argv[])
     parse_arguments(argc, argv);
     logger_init("server.log");
     logger_set_level(LOG_DEBUG);
-    
+
     LOG_INFO_MSG("MAIN", "=== Server Starting ===");
-    LOG_INFO_MSG("SERVER", "Server starting on port %d with thread pool size %d", PORT, g_thread_pool_size);
+    LOG_INFO_MSG("SERVER", "Server starting on port %d with thread pool size %zu", PORT, g_thread_pool_size);
     
-    init_queue();
-    LOG_INFO_MSG("MAIN", "Queue initialized");
+    init_queue(g_queue_size);
+    LOG_INFO_MSG("MAIN", "Queue initialized with size %zu", g_queue_size);
     
     init_thread_pool(g_thread_pool_size);
 
@@ -188,13 +198,13 @@ int main(int argc, char *argv[])
     }
     LOG_INFO_MSG("MAIN", "Socket bound to port %d", PORT);
 
-    if (listen(server_socket, OS_CONNECTION_QUEUE_LIMIT) == -1)
+    if (listen(server_socket, 10) == -1)
     {
         LOG_ERROR_MSG("MAIN", "Failed to listen on socket: %s", strerror(errno));
         perror("listen");
         return 1;
     }
-    LOG_INFO_MSG("MAIN", "Server listening for connections (backlog: %d)", OS_CONNECTION_QUEUE_LIMIT);
+    LOG_INFO_MSG("MAIN", "Server listening for connections (OS backlog: 10)");
 
     struct sockaddr_in client_addr;
     socklen_t client_len = sizeof(client_addr);

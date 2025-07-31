@@ -7,7 +7,7 @@
 extern pthread_mutex_t mutex;
 extern pthread_cond_t not_empty;
 
-void init_queue();
+void init_queue(size_t max_size);
 void enqueue(int client_fd);
 int dequeue();
 int queue_is_empty();
