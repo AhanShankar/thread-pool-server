@@ -204,7 +204,7 @@ int main(int argc, char *argv[])
         perror("listen");
         return 1;
     }
-    LOG_INFO_MSG("MAIN", "Server listening for connections (OS backlog: 10)");
+    LOG_INFO_MSG("MAIN", "Server listening for connections (backlog: %zu)", g_queue_size);
 
     struct sockaddr_in client_addr;
     socklen_t client_len = sizeof(client_addr);
