@@ -6,7 +6,6 @@
 #include <string.h>
 #include <pthread.h>
 #include <errno.h>
-#include <unistd.h>
 #include <getopt.h>
 #include "queue.h"
 #include "logger.h"
@@ -20,8 +19,8 @@ void print_usage(const char *program_name)
 {
     printf("Usage: %s [OPTIONS]\n", program_name);
     printf("Options:\n");
-    printf("  -t, --threads SIZE    Number of worker threads (default: %zu)\n", DEFAULT_THREAD_POOL_SIZE);
-    printf("  -q, --queue SIZE      Internal worker queue size (default: %zu)\n", DEFAULT_QUEUE_SIZE);
+    printf("  -t, --threads SIZE    Number of worker threads (default: %d)\n", DEFAULT_THREAD_POOL_SIZE);
+    printf("  -q, --queue SIZE      Internal worker queue size (default: %d)\n", DEFAULT_QUEUE_SIZE);
     printf("  -h, --help           Show this help message\n");
     printf("\nExample:\n");
     printf("  %s -t 8 -q 20\n", program_name);
