@@ -43,7 +43,7 @@ void enqueue(int client_fd)
     {
         LOG_WARN_MSG("QUEUE", "Queue full! Dropping client_fd=%d (queue_size=%d)", client_fd, count);
         pthread_mutex_unlock(&mutex);
-        close(client_fd);  // Close the socket to reject the connection
+        close(client_fd);
         return;
     }
 
@@ -87,4 +87,12 @@ int queue_is_empty()
     LOG_DEBUG_MSG("QUEUE", "Queue empty check: %s (current_size=%d)", 
                   result ? "true" : "false", current_count);
     return result;
+}
+
+int get_queue_size()
+{
+    pthread_mutex_lock(&mutex);
+    int current_count = count;
+    pthread_mutex_unlock(&mutex);
+    return current_count;
 }

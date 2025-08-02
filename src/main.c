@@ -12,14 +12,14 @@
 #include "constants.h"
 #include "threadpool_manager.h"
 
-size_t g_thread_pool_size = DEFAULT_THREAD_POOL_SIZE;
+size_t g_thread_pool_size = MIN_THREADS;
 size_t g_queue_size = DEFAULT_QUEUE_SIZE;
 
 void print_usage(const char *program_name)
 {
     printf("Usage: %s [OPTIONS]\n", program_name);
     printf("Options:\n");
-    printf("  -t, --threads SIZE    Number of worker threads (default: %d)\n", DEFAULT_THREAD_POOL_SIZE);
+    printf("  -t, --threads SIZE    Number of worker threads (default: %d)\n", MIN_THREADS);
     printf("  -q, --queue SIZE      Internal worker queue size (default: %d)\n", DEFAULT_QUEUE_SIZE);
     printf("  -h, --help           Show this help message\n");
     printf("\nExample:\n");
@@ -83,6 +83,7 @@ int main(int argc, char *argv[])
     LOG_INFO_MSG("MAIN", "Queue initialized with size %zu", g_queue_size);
     
     init_thread_pool(g_thread_pool_size);
+    start_scaling_monitor();
 
     int server_socket = socket(AF_INET, SOCK_STREAM, 0);
     if (server_socket == -1)

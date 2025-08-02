@@ -11,5 +11,6 @@ void init_queue(size_t max_size);
 void enqueue(int client_fd);
 int dequeue();
 int queue_is_empty();
+int get_queue_size();
 
 #endif
