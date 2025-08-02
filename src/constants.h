@@ -1,6 +1,6 @@
 #include <sys/types.h>
 
-const int PORT = 8080;
-const size_t MAX_MESSAGE_LENGTH = 10;
-const size_t DEFAULT_THREAD_POOL_SIZE = 4;
-const size_t DEFAULT_QUEUE_SIZE = 10;
+#define PORT 8080
+#define MAX_MESSAGE_LENGTH 10
+#define DEFAULT_THREAD_POOL_SIZE 4
+#define DEFAULT_QUEUE_SIZE 10

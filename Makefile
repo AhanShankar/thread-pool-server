@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -pthread
 SRC_DIR = src
 BUILD_DIR = build
-SRC = $(SRC_DIR)/main.c $(SRC_DIR)/queue.c $(SRC_DIR)/logger.c
+SRC = $(SRC_DIR)/main.c $(SRC_DIR)/queue.c $(SRC_DIR)/logger.c $(SRC_DIR)/request_handler.c
 OBJ = $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(SRC))
 TARGET = $(BUILD_DIR)/server
 
