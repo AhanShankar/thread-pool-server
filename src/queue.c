@@ -1,6 +1,7 @@
 #include "queue.h"
 #include "logger.h"
 #include <stdlib.h>
+#include <unistd.h>
 
 static int *queue = NULL;
 static size_t max_queue_size = 0;
@@ -42,6 +43,7 @@ void enqueue(int client_fd)
     {
         LOG_WARN_MSG("QUEUE", "Queue full! Dropping client_fd=%d (queue_size=%d)", client_fd, count);
         pthread_mutex_unlock(&mutex);
+        close(client_fd);  // Close the socket to reject the connection
         return;
     }
 
