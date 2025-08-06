@@ -57,22 +57,33 @@ void enqueue(int client_fd)
     pthread_mutex_unlock(&mutex);
 }
 
+// Cleanup handler to unlock the mutex
+void mutex_cleanup_handler(void *arg)
+{
+    pthread_mutex_t *mutex = (pthread_mutex_t *)arg;
+    LOG_DEBUG_MSG("CLEANUP", "Thread canceled, unlocking mutex.");
+    pthread_mutex_unlock(mutex);
+}
+
 int dequeue()
 {
     pthread_mutex_lock(&mutex);
-    
+
+    pthread_cleanup_push(mutex_cleanup_handler, &mutex);
+
     while (count == 0)
     {
         LOG_DEBUG_MSG("QUEUE", "Queue empty, worker waiting...");
         pthread_cond_wait(&not_empty, &mutex);
     }
-    
+    pthread_cleanup_pop(0);
+
     int fd = queue[front];
     front = (front + 1) % max_queue_size;
     count--;
-    
+
     LOG_DEBUG_MSG("QUEUE", "Dequeued client_fd=%d, remaining queue size=%d", fd, count);
-    
+
     pthread_mutex_unlock(&mutex);
     return fd;
 }
