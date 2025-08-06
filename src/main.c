@@ -69,19 +69,18 @@ void parse_arguments(int argc, char *argv[])
     }
 }
 
-
 int main(int argc, char *argv[])
 {
     parse_arguments(argc, argv);
-    logger_init("server.log");
+    logger_init_with_options("server.log", 1); // Enable immediate writes
     logger_set_level(LOG_DEBUG);
 
     LOG_INFO_MSG("MAIN", "=== Server Starting ===");
     LOG_INFO_MSG("SERVER", "Server starting on port %d with thread pool size %zu", PORT, g_thread_pool_size);
-    
+
     init_queue(g_queue_size);
     LOG_INFO_MSG("MAIN", "Queue initialized with size %zu", g_queue_size);
-    
+
     init_thread_pool(g_thread_pool_size);
     start_scaling_monitor();
 
@@ -99,6 +98,12 @@ int main(int argc, char *argv[])
     server_address.sin_port = htons(PORT);
     server_address.sin_addr.s_addr = INADDR_ANY;
 
+    int opt = 1;
+    if (setsockopt(server_socket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+    {
+        perror("setsockopt(SO_REUSEADDR)");
+        exit(EXIT_FAILURE);
+    }
     if (bind(server_socket, (struct sockaddr *)&server_address, sizeof(server_address)) == -1)
     {
         LOG_ERROR_MSG("MAIN", "Failed to bind socket: %s", strerror(errno));
