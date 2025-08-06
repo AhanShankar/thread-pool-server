@@ -35,7 +35,7 @@ static void get_timestamp(char *buffer, size_t buffer_size)
 
 void logger_init(const char *log_file_path)
 {
-    logger_init_with_options(log_file_path, 1); // Default to immediate writes
+    logger_init_with_options(log_file_path, 1);
 }
 
 void logger_init_with_options(const char *log_file_path, int enable_immediate_writes)
@@ -62,7 +62,7 @@ void logger_init_with_options(const char *log_file_path, int enable_immediate_wr
                     log_file_path, strerror(errno));
             log_file = stdout;
         }
-        else if (immediate_writes_enabled)
+        else if (enable_immediate_writes)
         {
             // Make the log file unbuffered for immediate writes
             setvbuf(log_file, NULL, _IONBF, 0);
