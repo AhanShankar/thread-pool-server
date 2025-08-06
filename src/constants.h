@@ -20,8 +20,3 @@ typedef enum
     WORKER_BUSY = 1,
     WORKER_EXITED = 2
 } worker_state_t;
-typedef struct
-{
-    pthread_t tid;
-    atomic_int state;
-} thread_state_t;
