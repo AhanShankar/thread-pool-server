@@ -80,8 +80,6 @@ void remove_threads(size_t max_threads_to_remove)
     size_t threads_removed = 0;
     LOG_INFO_MSG("THREAD_POOL", "Attempting to remove up to %zu threads from a pool of %zu", max_threads_to_remove, active_threads);
 
-    // Iterate backwards from the end of the active list.
-    // This is safer and prevents holes in the thread array.
     for (int i = active_threads - 1; i >= 0 && threads_removed < max_threads_to_remove; i--)
     {
         if (atomic_load(&threads[i].state) == WORKER_IDLE)
@@ -93,8 +91,6 @@ void remove_threads(size_t max_threads_to_remove)
         }
         else
         {
-            // If we encounter a busy thread, we stop. We can't remove threads
-            // from the middle without leaving holes or complex re-indexing.
             LOG_INFO_MSG("THREAD_POOL", "Stopping removal scan at busy thread index %d.", i);
             break;
         }
